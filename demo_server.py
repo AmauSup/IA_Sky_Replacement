@@ -103,8 +103,8 @@ class ProcessingRequest(BaseModel):
     video_id: str
     sky_template: str
     auto_light_matching: bool = False
-    relighting_factor: float = 0.8
-    recoloring_factor: float = 0.5
+    relighting_factor: float = 0.1
+    recoloring_factor: float = 0.6
     halo_effect: bool = True
 
 
@@ -160,10 +160,10 @@ async def upload_single_file(file: UploadFile = File(...)):
         
         # Set appropriate size limits (4MB confirmed working in tests)
         if is_image:
-            max_size = 4 * 1024 * 1024  # 4MB for images
+            max_size = 10 * 1024 * 1024  # 4MB for images
             file_type = "image"
         else:
-            max_size = 4 * 1024 * 1024  # 4MB for videos
+            max_size = 10 * 1024 * 1024  # 4MB for videos
             file_type = "video"
         
         # Generate unique ID for this upload
@@ -208,8 +208,8 @@ async def upload_single_file(file: UploadFile = File(...)):
             video_id=video_id,
             sky_template="bluesky1",
             auto_light_matching=True,
-            relighting_factor=0.8,
-            recoloring_factor=0.5,
+            relighting_factor=0.1,
+            recoloring_factor=0.6,
             halo_effect=True
         )
         asyncio.create_task(run_skyar_processing(video_id, request))
@@ -256,10 +256,10 @@ async def upload_files(files: List[UploadFile] = File(...)):
             
             # Set appropriate size limits (4MB confirmed working in tests)
             if is_image:
-                max_size = 4 * 1024 * 1024  # 4MB for images
+                max_size = 10 * 1024 * 1024  # 4MB for images
                 file_type = "image"
             else:
-                max_size = 4 * 1024 * 1024  # 4MB for videos
+                max_size = 10 * 1024 * 1024  # 4MB for videos
                 file_type = "video"
             
             # Generate unique ID for this upload
@@ -310,8 +310,8 @@ async def upload_files(files: List[UploadFile] = File(...)):
             video_id=video_id,
             sky_template="bluesky1",
             auto_light_matching=True,
-            relighting_factor=0.8,
-            recoloring_factor=0.5,
+            relighting_factor=0.1,
+            recoloring_factor=0.6,
             halo_effect=True
         )
         asyncio.create_task(run_skyar_processing(video_id, request))
@@ -451,8 +451,8 @@ async def process_file(video_id: str, request: Request):
         data = await request.json()
         sky_template = data.get("sky_template", "bluesky1")
         auto_light_matching = data.get("auto_light_matching", True)
-        relighting_factor = data.get("relighting_factor", 0.8)
-        recoloring_factor = data.get("recoloring_factor", 0.5)
+        relighting_factor = data.get("relighting_factor", 0.1)
+        recoloring_factor = data.get("recoloring_factor", 0.6)
         halo_effect = data.get("halo_effect", True)
 
         from types import SimpleNamespace
@@ -1088,4 +1088,4 @@ async def list_skyboxes():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8001)
+    uvicorn.run(app, host="0.0.0.0", port=8002)
