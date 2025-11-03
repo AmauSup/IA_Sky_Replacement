@@ -1,0 +1,24 @@
+# Fichiers et dossiers à ignorer
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.log
+*.tmp
+*.mp4
+*.zip
+*.json
+
+# Dossiers à ignorer
+uploads/
+outputs/
+checkpoints_G_coord_resnet50/
+skybox/
+temp_image_input_*/
+
+# Environnement virtuel
+venv/
+.env/
+
+# Cache VSCode
+.vscode/

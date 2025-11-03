@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌌 SkyAR Demo - Dynamic Sky Replacement</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <header class="bg-white shadow-sm border-b">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+      <h1 class="text-3xl font-bold text-gray-900">🌌 SkyAR Demo</h1>
+      <p class="text-gray-600">Dynamic Sky Replacement for Images & Videos</p>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-10">
+    <div class="bg-white rounded-lg shadow-sm p-6">
+      <h2 class="text-2xl font-semibold mb-4">1️⃣ Upload Your Photo or Video</h2>
+
+      <div id="upload-area" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer hover:border-blue-400" onclick="document.getElementById('video-input').click()">
+        <input type="file" id="video-input" accept="image/*,video/*" class="hidden" multiple />
+        <p class="text-gray-500">📂 Click or drag an image/video here</p>
+      </div>
+
+      <div id="resultContainer" class="mt-6 flex flex-col items-center text-center"></div>
+
+      <!-- SKYBOX SELECTION -->
+      <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
+        <h3 class="text-xl font-semibold text-gray-900 mb-4">2️⃣ Choose Your Sky</h3>
+
+        <div class="flex items-center mb-4">
+          <input type="checkbox" id="randomize-skybox" checked class="mr-2">
+          <label for="randomize-skybox">Randomize skybox (recommended)</label>
+        </div>
+
+        <div id="skybox-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 hidden"></div>
+      </div>
+
+      <!-- ADVANCED SETTINGS -->
+      <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
+        <h3 class="text-xl font-semibold mb-4">3️⃣ Advanced Settings</h3>
+
+        <label class="block mb-2 text-sm">Relighting Factor</label>
+        <input type="range" id="relighting-factor" min="0" max="1" step="0.1" value="0.5" class="w-full" />
+
+        <label class="block mt-4 mb-2 text-sm">Color Matching</label>
+        <input type="range" id="recoloring-factor" min="0" max="1" step="0.1" value="0.3" class="w-full" />
+
+        <div class="flex items-center mt-4">
+          <input type="checkbox" id="auto-light" checked class="mr-2">
+          <label for="auto-light">Auto Light Matching</label>
+        </div>
+
+        <div class="flex items-center mt-2">
+          <input type="checkbox" id="halo-effect" checked class="mr-2">
+          <label for="halo-effect">Halo Effect</label>
+        </div>
+      </div>
+
+      <!-- START PROCESSING -->
+      <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
+        <h3 class="text-xl font-semibold text-gray-900 mb-4">4️⃣ Start Processing</h3>
+        <button id="process-btn" class="w-full bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors">
+          🚀 Start Image Transformation
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const input = document.getElementById("video-input");
+      const uploadArea = document.getElementById("upload-area");
+      const resultContainer = document.getElementById("resultContainer");
+      const processBtn = document.getElementById("process-btn");
+      const randomizeCheckbox = document.getElementById("randomize-skybox");
+      const skyboxContainer = document.getElementById("skybox-container");
+
+      // --- Drag & Drop Upload ---
+      uploadArea.addEventListener("dragover", e => {
+        e.preventDefault();
+        uploadArea.classList.add("border-blue-400", "bg-blue-50");
+      });
+
+      uploadArea.addEventListener("dragleave", e => {
+        e.preventDefault();
+        uploadArea.classList.remove("border-blue-400", "bg-blue-50");
+      });
+
+      uploadArea.addEventListener("drop", e => {
+        e.preventDefault();
+        uploadArea.classList.remove("border-blue-400", "bg-blue-50");
+        input.files = e.dataTransfer.files;
+        handleFiles(e.dataTransfer.files);
+      });
+
+      input.addEventListener("change", e => handleFiles(e.target.files));
+
+      // --- Handle upload ---
+      async function handleFiles(files) {
+        if (!files || files.length === 0) return;
+        resultContainer.innerHTML = `<p class="text-gray-500 text-sm mt-2">📤 Uploading...</p>`;
+
+        const formData = new FormData();
+        for (let i = 0; i < files.length; i++) formData.append("files", files[i]);
+
+        const response = await fetch("/api/upload", { method: "POST", body: formData });
+        const data = await response.json();
+
+        if (!data.success) {
+          resultContainer.innerHTML = `<p class="text-red-500">❌ Upload failed: ${data.error}</p>`;
+          return;
+        }
+
+        const videoId = data.files[0].video_id;
+        window.currentVideoId = videoId;
+
+        resultContainer.innerHTML = `
+          <p class="text-green-600 text-sm mt-4">✅ Image uploadée avec succès !</p>
+          <p class="text-gray-500 text-xs">Appuyez sur "🚀 Start Image Transformation" pour lancer le traitement.</p>
+        `;
+      }
+
+      // --- Charger les skyboxes dynamiquement ---
+      async function loadSkyboxes() {
+        const res = await fetch("/api/skyboxes");
+        const data = await res.json();
+        if (!data.success) {
+          console.error("Erreur lors du chargement des skyboxes:", data.error);
+          return;
+        }
+
+        skyboxContainer.innerHTML = "";
+        data.files.forEach(file => {
+          const div = document.createElement("div");
+          div.className = "cursor-pointer border-2 border-gray-200 rounded-lg overflow-hidden hover:border-blue-400 transition-all";
+          div.innerHTML = `
+            <img src="/skybox/${file}" alt="${file}" class="w-full h-32 object-cover">
+            <p class="text-sm text-center p-1">${file}</p>
+          `;
+          div.addEventListener("click", () => {
+            document.querySelectorAll("#skybox-container div").forEach(d => d.classList.remove("border-blue-600"));
+            div.classList.add("border-blue-600");
+            window.selectedSkybox = file;
+            randomizeCheckbox.checked = false;
+          });
+          skyboxContainer.appendChild(div);
+        });
+      }
+
+      randomizeCheckbox.addEventListener("change", () => {
+        skyboxContainer.classList.toggle("hidden", randomizeCheckbox.checked);
+      });
+
+      loadSkyboxes();
+
+      // --- Process button ---
+      processBtn.addEventListener("click", async () => {
+        if (!window.currentVideoId) {
+          alert("⚠️ Veuillez d'abord uploader une image avant de lancer le traitement.");
+          return;
+        }
+
+        const videoId = window.currentVideoId;
+        const settings = {
+          sky_template: document.getElementById("randomize-skybox").checked
+            ? "random"
+            : (window.selectedSkybox ? window.selectedSkybox.replace(/\.[^/.]+$/, "") : "bluesky1"),
+          auto_light_matching: document.getElementById("auto-light").checked,
+          relighting_factor: parseFloat(document.getElementById("relighting-factor").value),
+          recoloring_factor: parseFloat(document.getElementById("recoloring-factor").value),
+          halo_effect: document.getElementById("halo-effect").checked
+        };
+
+        resultContainer.innerHTML = `<p id="processingMsg" class="text-gray-500 text-sm mt-4">🧠 Traitement de l'image en cours...</p>`;
+
+        const res = await fetch(`/api/process/${videoId}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(settings)
+        });
+
+        const result = await res.json();
+        if (!result.success) {
+          document.getElementById("processingMsg").textContent = "❌ Erreur : " + result.error;
+          return;
+        }
+
+        const checkStatus = async () => {
+          const res = await fetch(`/api/status/${videoId}`);
+          const status = await res.json();
+
+          if (status.status === "completed") {
+            document.getElementById("processingMsg").textContent = "✅ Traitement terminé !";
+
+            const img = document.createElement("img");
+            img.src = `/api/download/${videoId}?t=${Date.now()}`;
+            img.className = "rounded-lg shadow-lg mt-4 max-w-full sm:max-w-lg cursor-pointer";
+            img.title = "Cliquez pour télécharger le résultat";
+            img.addEventListener("click", () => {
+              const link = document.createElement("a");
+              link.href = `/api/download/${videoId}`;
+              link.download = `skyar_result_${videoId}.jpg`;
+              link.click();
+            });
+            resultContainer.appendChild(img);
+          } else if (status.status === "error") {
+            document.getElementById("processingMsg").textContent = "❌ Erreur : " + (status.message || "inconnue");
+          } else {
+            setTimeout(checkStatus, 3000);
+          }
+        };
+
+        checkStatus();
+      });
+    });
+  </script>
+</body>
+</html>
