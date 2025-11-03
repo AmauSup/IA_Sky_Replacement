@@ -13,7 +13,7 @@ __pycache__/
 uploads/
 outputs/
 checkpoints_G_coord_resnet50/
-skybox/
+#skybox/
 temp_image_input_*/
 
 # Environnement virtuel
